@@ -1,8 +1,8 @@
 # Clientes Empresa — portal.rr-contabilidade.com
 
 Terceira plataforma, para os clientes de contabilidade organizada (sociedades e
-independentes). Next.js 16 (App Router), React 19, CSS Modules, `@supabase/ssr`,
-o **mesmo** projeto Supabase do IRS e da Gestão (`rllajahyovpzndbbyvcd`).
+independentes). Next.js 16 (App Router), React 19, CSS Modules, a **mesma** base
+de dados do IRS e da Gestão.
 
 ## O que faz
 
@@ -17,7 +17,7 @@ o **mesmo** projeto Supabase do IRS e da Gestão (`rllajahyovpzndbbyvcd`).
 - **Documentos do mês**: envio até ao dia 10 do mês seguinte (hora de Lisboa);
   os que chegam depois ficam marcados como fora do prazo e o contabilista é
   avisado por email. Imagens passam a WebP (`sharp`, como no IRS); PDF ficam como
-  vêm. Storage privado (`empresas-documentos`).
+  vêm. Guardados na base (`empresas-documentos`).
 - **Mensagens** com o contabilista, **Prazos** (os do gabinete e o do dia 10) e
   **Atividade**.
 - **Impostos** (IRC, IVA, IRS, Segurança Social, outros): o contabilista publica
@@ -33,9 +33,8 @@ o **mesmo** projeto Supabase do IRS e da Gestão (`rllajahyovpzndbbyvcd`).
 - **Alertas** do contabilista em cima de cada ecrã, até serem lidos.
 - Várias empresas por cliente: a lista fica sempre no topo do menu, com o
   logótipo e o NIF, e a entrada volta à última empresa aberta.
-- **Uma só sessão** em irs., portal. e gestao.rr-contabilidade.com (cookies do
-  domínio partilhado, `lib/cookies-partilhados.ts`, igual nas três apps), com
-  botão para passar entre o IRS e o portal Empresas sem nova entrada.
+- **Uma só sessão** em irs. e portal.rr-contabilidade.com (cookie do domínio
+  partilhado, `lib/sessao-cookie.ts`, igual nas duas), com botão para passar entre o IRS e o portal Empresas sem nova entrada.
 
 O contabilista define, na Gestão, o mês de início do acompanhamento (não há
 meses antes dele), os meses com o envio bloqueado e os meses fechados com a
@@ -74,11 +73,33 @@ entrar aqui é preciso o acesso **Empresas** (`definir_acessos`) e estar associa
 à empresa em `company_users`. A mesma conta serve o IRS. O contabilista vê todas
 as empresas, como o cliente as vê.
 
+## Onde corre
+
+No servidor próprio (Coolify, projeto **RR Contabilidade**), em três aplicações
+e um PostgreSQL privado, sem porta pública:
+
+| Aplicação | Endereço | Repositório |
+|---|---|---|
+| IRS | irs.rr-contabilidade.com | Contabilidades---IRS |
+| Gestão | gestao.rr-contabilidade.com | Contabilidades---Clientes |
+| Empresas | portal.rr-contabilidade.com | Contabilidades---Empresas |
+
+Um push para `main` publica. O `Dockerfile` compila, e o Coolify só troca a
+versão quando `/api/saude` responde. Os endereços públicos (`NEXT_PUBLIC_…`)
+estão no `Dockerfile`; os segredos, nas variáveis do Coolify, só em execução
+(lista em `.env.example`).
+
 ## Base de dados
 
-Migrações `gestao-clientes/supabase/migrations/202610300060_portal_empresas.sql`
-e `202610300061_empresas_completo.sql` (fonte de verdade das três
-plataformas), com testes em `gestao-clientes/tests/empresas.test.mjs`.
+A pasta `lib/bd` é o acesso à base e é **igual nas três aplicações** (há um
+teste que o confirma): consultas, contas e sessões, dois fatores e ficheiros. A
+aplicação entra com um utilizador sem privilégios (`rr_app`) e, em cada pedido,
+veste o papel de quem o faz (`anon`, `authenticated` ou `service_role`): o que
+cada um vê é decidido pelas regras de acesso da própria base. Os ficheiros dos
+clientes também estão na base (`storage.contents`), por isso uma cópia de
+segurança leva tudo.
+
+As migrações estão no repositório da Gestão (`db/migrations`).
 
 ## Desenvolver
 
@@ -89,15 +110,5 @@ npm test
 npm run build
 ```
 
-`.env.local` a partir de `.env.example`. Sem `SUPABASE_SECRET_KEY` e
-`INTEGRATION_ENCRYPTION_KEY`, o portal funciona (entrar, documentos, mensagens)
-mas mostra que a ligação ao Cegid ainda não está configurada.
-
-## Vercel
-
-Projeto próprio, `regions: ["arn1"]`, Node 24, raiz do repositório. Variáveis:
-`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
-`NEXT_PUBLIC_SITE_URL=https://portal.rr-contabilidade.com`, `NEXT_PUBLIC_IRS_URL`,
-`NEXT_PUBLIC_GESTAO_URL` e, privadas, `SUPABASE_SECRET_KEY`,
-`INTEGRATION_ENCRYPTION_KEY` (a mesma das outras duas), `RESEND_API_KEY`.
-No Supabase Auth, acrescentar o endereço do portal aos *Redirect URLs*.
+`.env.local` a partir de `.env.example`. Sem `INTEGRATION_ENCRYPTION_KEY` não
+há ficheiros nem ligação ao Cegid.

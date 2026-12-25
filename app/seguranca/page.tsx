@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { Submeter } from '@/components/forms';
 import { EcraAutenticacao } from '@/lib/auth-view';
 import { naoAtivarAgora } from '@/lib/dois-fatores';
-import { supabase } from '@/lib/supabase';
+import { baseDeDados } from '@/lib/base-de-dados';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Proteger a conta' };
@@ -12,7 +12,7 @@ export const metadata = { title: 'Proteger a conta' };
 export default async function Seguranca({ searchParams }: { searchParams: Promise<{ destino?: string }> }) {
   const { destino } = await searchParams;
   const seguir = destino && /^\/(?![\/\\])[^\\\s]*$/.test(destino) ? destino : '/app';
-  const client = await supabase();
+  const client = await baseDeDados();
   const { data: { user } } = await client.auth.getUser();
   if (!user) redirect('/entrar');
 

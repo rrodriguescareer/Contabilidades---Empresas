@@ -68,14 +68,7 @@ export async function prepararLugares(empresa: string, pendencia: string | null,
 }
 
 async function primeirosBytes(caminho: string) {
-  const { data } = await adminClient().storage.from(BUCKET).createSignedUrl(caminho, 60);
-  if (!data?.signedUrl) return null;
-  const r = await fetch(data.signedUrl, { headers: { Range: 'bytes=0-15' }, cache: 'no-store' }).catch(() => null);
-  if (!r?.ok || !r.body) return null;
-  const leitor = r.body.getReader();
-  const { value } = await leitor.read();
-  void leitor.cancel().catch(() => {});
-  return value ?? null;
+  return adminClient().storage.from(BUCKET).primeirosBytes(caminho);
 }
 
 export async function concluirEnvios(empresa: { id: string; nome: string; nif?: string }, ids: string[], falhados: string[], quem: string): Promise<Concluido> {

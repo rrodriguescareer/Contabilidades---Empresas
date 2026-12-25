@@ -1,5 +1,5 @@
 import 'server-only';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Cliente } from './bd';
 import sharp from 'sharp';
 import { tipoReal } from './tipos-ficheiro';
 
@@ -30,7 +30,7 @@ export async function prepararLogotipo(ficheiro: File) {
 }
 
 /** O logótipo da empresa em PNG, para os PDF e o Excel. Nulo se não houver. */
-export async function logotipoPng(client: SupabaseClient, caminho: string | null) {
+export async function logotipoPng(client: Cliente, caminho: string | null) {
   if (!caminho) return null;
   try {
     const { data } = await client.storage.from(BUCKET_LOGOTIPOS).download(caminho);

@@ -5,6 +5,7 @@ import { obterExtrato, registarExtracao } from '@/lib/contabilidade';
 import { relatorioPdf, relatorioXlsx } from '@/lib/exportar';
 import { logotipoPng } from '@/lib/ficheiros';
 import { data, dataHora } from '@/lib/formato';
+import { irPara } from '@/lib/ir-para';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const conta = q.get('conta') || '';
   const ano = Number(q.get('ano'));
   const r = await obterExtrato(empresa, ano, conta);
-  if (!r.ok) return NextResponse.redirect(new URL(`/app/${empresa.id}/extrato?conta=${encodeURIComponent(conta)}&ano=${ano}`, request.url));
+  if (!r.ok) return irPara(`/app/${empresa.id}/extrato?conta=${encodeURIComponent(conta)}&ano=${ano}`);
   const referencia = randomBytes(4).toString('hex').toUpperCase();
   let acumulado = 0;
   const relatorio = {

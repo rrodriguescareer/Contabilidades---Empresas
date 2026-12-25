@@ -3,7 +3,7 @@ import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import { redirect } from 'next/navigation';
 import { adminClient, adminConfigured } from './admin-client';
 import { enviarAoUtilizador as enviarEmail, PORTAL } from './email';
-import { supabase } from './supabase';
+import { baseDeDados } from './base-de-dados';
 
 /* A autenticação de dois fatores: uma aplicação de autenticação (Google
  * Authenticator, Microsoft Authenticator, Palavras-passe do iPhone…) que dá um
@@ -24,7 +24,7 @@ export async function verificarSegundoFator(form: FormData) {
   const destino = interno(form.get('destino'));
   const codigo = algarismos(form.get('codigo'));
   if (codigo.length !== 6) redirect(com('/verificar', 'erro', 'Indique os 6 algarismos da aplicação.', destino));
-  const client = await supabase();
+  const client = await baseDeDados();
   const { data: fatores } = await client.auth.mfa.listFactors();
   const fator = fatores?.totp?.find((f) => f.status === 'verified');
   if (!fator) redirect(destino);
@@ -35,14 +35,14 @@ export async function verificarSegundoFator(form: FormData) {
 
 /** «Agora não», à pergunta depois da entrada. */
 export async function naoAtivarAgora(form: FormData) {
-  const client = await supabase();
+  const client = await baseDeDados();
   if (form.get('nunca') === 'on') await client.rpc('nao_perguntar_mfa', { p_valor: true });
   redirect(interno(form.get('destino')));
 }
 
 /** Começa a ativação: um fator novo, ainda por confirmar, com o QR code. */
 export async function iniciarAtivacao(): Promise<{ erro: string } | { id: string; qr: string; segredo: string }> {
-  const client = await supabase();
+  const client = await baseDeDados();
   const { data: { user } } = await client.auth.getUser();
   if (!user) return { erro: 'A sessão terminou. Entre de novo.' };
   const { data: lista } = await client.auth.mfa.listFactors();
@@ -62,7 +62,7 @@ export async function iniciarAtivacao(): Promise<{ erro: string } | { id: string
 export async function confirmarAtivacao(id: string, codigo: string): Promise<{ ok?: true; erro?: string }> {
   const c = algarismos(codigo);
   if (c.length !== 6) return { erro: 'Indique os 6 algarismos que aparecem na aplicação.' };
-  const client = await supabase();
+  const client = await baseDeDados();
   const { error } = await client.auth.mfa.challengeAndVerify({ factorId: String(id), code: c });
   if (error) return { erro: 'O código não confere. Confirme que a hora do telemóvel está certa e use o código atual.' };
   const { data: { user } } = await client.auth.getUser();
@@ -83,7 +83,7 @@ const resumo = (codigo: string, utilizador: string) =>
 
 /** Para desativar: um código de 6 algarismos por email, válido 10 minutos. */
 export async function pedirCodigoDesativar(): Promise<{ ok?: string; erro?: string }> {
-  const client = await supabase();
+  const client = await baseDeDados();
   const { data: { user } } = await client.auth.getUser();
   if (!user?.email) return { erro: 'A sessão terminou. Entre de novo.' };
   if (!adminConfigured()) return { erro: 'Serviço temporariamente indisponível. Contacte o contabilista.' };
@@ -117,7 +117,7 @@ export async function pedirCodigoDesativar(): Promise<{ ok?: string; erro?: stri
 export async function desativarComCodigo(form: FormData) {
   const voltar = '/conta';
   const codigo = algarismos(form.get('codigo'));
-  const client = await supabase();
+  const client = await baseDeDados();
   const { data: { user } } = await client.auth.getUser();
   if (!user) redirect('/entrar');
   if (codigo.length !== 6 || !adminConfigured()) redirect(com(voltar, 'erro', 'Indique os 6 algarismos do email.'));

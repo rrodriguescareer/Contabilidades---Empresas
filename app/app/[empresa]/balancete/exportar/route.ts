@@ -7,6 +7,7 @@ import { mesesPermitidos, ultimoMesFechado } from '@/lib/corte';
 import { relatorioBalancete, relatorioPdf, relatorioXlsx } from '@/lib/exportar';
 import { logotipoPng } from '@/lib/ficheiros';
 import { MESES } from '@/lib/formato';
+import { irPara } from '@/lib/ir-para';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,17 +19,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const q = request.nextUrl.searchParams;
   const formato = q.get('formato') === 'xlsx' ? 'xlsx' : 'pdf';
   const limite = ultimoMesFechado(empresa.data_corte);
-  const voltar = new URL(`/app/${empresa.id}/balancete`, request.url);
-  if (!limite) return NextResponse.redirect(voltar);
+  const voltar = `/app/${empresa.id}/balancete`;
+  if (!limite) return irPara(voltar);
 
   const ano = Number(q.get('ano')) || limite.ano;
   const ate = Math.min(Number(q.get('ate')) || 12, mesesPermitidos(ano, empresa.data_corte));
   const nivel = NIVEIS.find((n) => n.valor === q.get('nivel')) ?? NIVEIS[0];
   const b = await obterBalancete(empresa, ano, ate);
-  if (!b.ok) {
-    voltar.searchParams.set('ano', String(ano));
-    return NextResponse.redirect(voltar);
-  }
+  if (!b.ok) return irPara(`${voltar}?ano=${ano}`);
 
   const referencia = randomBytes(4).toString('hex').toUpperCase();
   const cabecalho = {

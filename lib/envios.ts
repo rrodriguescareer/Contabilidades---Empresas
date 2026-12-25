@@ -1,6 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Cliente } from './bd';
 import { empresaDaSessao } from './auth';
 import { CATEGORIAS } from './categorias';
 import { avisarGabinete, GESTAO } from './email';
@@ -41,15 +41,8 @@ function invalido(f: Anuncio) {
 }
 
 /** Os primeiros bytes do que chegou ao Storage, para confirmar o tipo. */
-async function cabeca(client: SupabaseClient, bucket: string, caminho: string) {
-  const { data } = await client.storage.from(bucket).createSignedUrl(caminho, 60);
-  if (!data?.signedUrl) return null;
-  const r = await fetch(data.signedUrl, { headers: { Range: 'bytes=0-15' }, cache: 'no-store' }).catch(() => null);
-  if (!r?.ok || !r.body) return null;
-  const leitor = r.body.getReader();
-  const { value } = await leitor.read();
-  void leitor.cancel().catch(() => {});
-  return value ?? null;
+async function cabeca(client: Cliente, bucket: string, caminho: string) {
+  return client.storage.from(bucket).primeirosBytes(caminho);
 }
 
 /* ------------------------------------------------------------ documentos */

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Cliente } from '@/lib/bd';
 import { empresaDaSessao, type EmpresaDoPortal } from '@/lib/auth';
 import { obterBalancete } from '@/lib/contabilidade';
 import { indicadores } from '@/lib/contas';
@@ -215,7 +215,7 @@ type Pendente = { chave: string; nivel: 'critico' | 'atencao' | 'acao'; titulo: 
     comunicações devolvidos que ainda não foram corrigidos, o mês em curso e as
     mensagens por ler. Um devolvido sai da lista quando chega, depois dele,
     outro documento do mesmo mês e tipo (ou outra comunicação do trabalhador). */
-async function PorTratar(client: SupabaseClient, empresa: string, r: Resumo, base: string) {
+async function PorTratar(client: Cliente, empresa: string, r: Resumo, base: string) {
   const [{ data: devolvidos }, { data: pessoal }, { data: pedidoDocs }] = await Promise.all([
     client.from('empresa_documentos').select('id,nome,mes,categoria,resposta,revisto_em')
       .eq('company_id', empresa).eq('estado', 'devolvido').order('revisto_em', { ascending: false }).limit(20),

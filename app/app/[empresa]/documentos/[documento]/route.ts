@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { empresaDaSessao } from '@/lib/auth';
+import { irPara } from '@/lib/ir-para';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { data, error } = await client.storage.from('empresas-documentos')
     .createSignedUrl(doc.caminho, 60, descarregar ? { download: doc.nome } : undefined);
   if (error || !data?.signedUrl) return new NextResponse('Não foi possível abrir o documento.', { status: 502 });
-  const r = NextResponse.redirect(data.signedUrl);
+  const r = irPara(data.signedUrl);
   r.headers.set('Cache-Control', 'private, no-store');
   return r;
 }

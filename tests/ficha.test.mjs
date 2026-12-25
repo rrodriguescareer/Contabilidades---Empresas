@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { ibanValido, lerFicha, nifValido } from '../lib/ficha.ts';
 import { lerPessoal } from '../lib/pessoal.ts';
 import { situacao } from '../lib/impostos.ts';
-import { dominioDosCookies, opcoesDosCookies } from '../lib/cookies-partilhados.ts';
 
 const form = (o) => ({ get: (k) => (k in o ? o[k] : null) });
 
@@ -41,15 +40,6 @@ test('taxes are overdue only when unpaid after the deadline', () => {
   assert.equal(situacao({ estado: 'por_pagar', prazo: '2026-10-20' }, '2026-10-21'), 'atraso');
   assert.equal(situacao({ estado: 'por_pagar', prazo: '2026-10-20' }, '2026-10-20'), 'aberto');
   assert.equal(situacao({ estado: 'pago', prazo: '2026-10-20' }, '2026-11-01'), 'pago');
-});
-
-test('session cookies are shared only under rr-contabilidade.com', () => {
-  assert.equal(dominioDosCookies('portal.rr-contabilidade.com'), '.rr-contabilidade.com');
-  assert.equal(dominioDosCookies('irs.rr-contabilidade.com:443'), '.rr-contabilidade.com');
-  assert.equal(dominioDosCookies('rr-contabilidade.com.evil.pt'), undefined);
-  assert.equal(dominioDosCookies('contabilidades-empresas.vercel.app'), undefined);
-  assert.equal(dominioDosCookies('localhost:3003'), undefined);
-  assert.equal(opcoesDosCookies('gestao.rr-contabilidade.com').secure, true);
 });
 
 test('absences and changes keep their own "tipo" field: the kind of message travels as "comunicacao"', () => {

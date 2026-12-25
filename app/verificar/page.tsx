@@ -3,7 +3,7 @@ import { Submeter } from '@/components/forms';
 import { EcraAutenticacao } from '@/lib/auth-view';
 import { signOut } from '@/lib/auth-actions';
 import { verificarSegundoFator } from '@/lib/dois-fatores';
-import { supabase } from '@/lib/supabase';
+import { baseDeDados } from '@/lib/base-de-dados';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Código de verificação' };
@@ -12,7 +12,7 @@ export const metadata = { title: 'Código de verificação' };
 export default async function Verificar({ searchParams }: { searchParams: Promise<{ erro?: string; destino?: string }> }) {
   const { erro, destino } = await searchParams;
   const seguir = destino && /^\/(?![\/\\])[^\\\s]*$/.test(destino) ? destino : '/app';
-  const client = await supabase();
+  const client = await baseDeDados();
   const { data: { user } } = await client.auth.getUser();
   if (!user) redirect('/entrar');
   const { data: nivel } = await client.auth.mfa.getAuthenticatorAssuranceLevel();

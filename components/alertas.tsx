@@ -1,11 +1,11 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Cliente } from '@/lib/bd';
 import { lerAlerta } from '@/lib/acoes-empresa';
 import { dataHora } from '@/lib/formato';
 import { Submeter } from './forms';
 import p from './paginas.module.css';
 
 /** Os alertas do gabinete ainda por ler, por cima de cada ecrã da empresa. */
-export async function Alertas({ client, empresa, utilizador }: { client: SupabaseClient; empresa: string; utilizador: string }) {
+export async function Alertas({ client, empresa, utilizador }: { client: Cliente; empresa: string; utilizador: string }) {
   const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date());
   const [{ data: alertas }, { data: lidos }] = await Promise.all([
     client.from('empresa_alertas').select('id,titulo,corpo,nivel,criado_em,expira_em,company_id')

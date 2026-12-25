@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { empresaDaSessao } from '@/lib/auth';
 import { BUCKET_FICHEIROS } from '@/lib/ficheiros';
+import { irPara } from '@/lib/ir-para';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const descarregar = request.nextUrl.searchParams.has('descarregar');
   const { data, error } = await client.storage.from(BUCKET_FICHEIROS).createSignedUrl(f.caminho, 60, descarregar ? { download: f.nome } : undefined);
   if (error || !data?.signedUrl) return new NextResponse('Não foi possível abrir o ficheiro.', { status: 502 });
-  const r = NextResponse.redirect(data.signedUrl);
+  const r = irPara(data.signedUrl);
   r.headers.set('Cache-Control', 'private, no-store');
   return r;
 }

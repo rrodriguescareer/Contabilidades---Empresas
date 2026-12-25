@@ -1,7 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { notFound, redirect } from 'next/navigation';
-import { configuration, supabase } from './supabase';
+import { configuration, baseDeDados } from './base-de-dados';
 
 const erro = (mensagem: string) => `/entrar?erro=${encodeURIComponent(mensagem)}`;
 
@@ -26,7 +26,7 @@ export type Contexto = {
     que o PostgREST valida. */
 export const identity = cache(async function identity() {
   if (!configuration()) redirect('/entrar');
-  const client = await supabase();
+  const client = await baseDeDados();
   const { data: guardado, error } = await client.auth.getSession();
   if (error || !guardado.session?.access_token) redirect('/entrar');
 
